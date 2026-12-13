@@ -1,5 +1,6 @@
 import { useI18n, LanguageProvider, LANGUAGE_KEY, loadLanguage, type Language } from './lib/i18n';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { loadReviews, saveReviews, type Reviews } from './lib/review';
 import { useReadingHistory } from './lib/history';
 import { contentService, type ContentService } from './lib/content';
 import { localProgressStore, type ProgressStore } from './lib/progress';
@@ -107,22 +108,32 @@ function AppContent({ content = contentService, store = localProgressStore, dict
     preferencesRef.current = next; setPreferences(next);
     const warning = preferenceStore.save(next); if (warning) setNotice(warning);
   }, [preferenceStore]);
+  const [reviews, setReviews] = useState(loadReviews);
+  const reviewsRef = useRef(reviews);
+  function updateReviews(next: Reviews) {
+    const warning = saveReviews(next);
+    if (warning) return warning;
+    reviewsRef.current = next;
+    setReviews(next);
+  }
   const backup = useMemo(() => createBackupService(vocabulary, {
-    read: () => ({ progress: progressRef.current, preferences: preferencesRef.current }),
+    read: () => ({ progress: progressRef.current, preferences: preferencesRef.current, reviews: reviewsRef.current }),
     stage(next) {
-      const previous = { progress: progressRef.current, preferences: preferencesRef.current };
+      const previous = { progress: progressRef.current, preferences: preferencesRef.current, reviews: reviewsRef.current };
       const restore = () => {
-        const warnings = [store.save(previous.progress), preferenceStore.save(previous.preferences)].filter(Boolean);
+        const warnings = [store.save(previous.progress), preferenceStore.save(previous.preferences), saveReviews(previous.reviews)].filter(Boolean);
         if (warnings.length) throw new Error('No se pudo restaurar el almacenamiento local. Conserva la copia de seguridad.');
       };
       try {
         const progressWarning = store.save(next.progress); if (progressWarning) throw new Error(progressWarning);
         const preferenceWarning = preferenceStore.save(next.preferences); if (preferenceWarning) throw new Error(preferenceWarning);
+        const reviewWarning = saveReviews(next.reviews ?? {}); if (reviewWarning) throw new Error(reviewWarning);
       } catch (error) { restore(); throw error; }
       return restore;
     },
     committed(next) {
       progressRef.current = next.progress; preferencesRef.current = next.preferences;
+      reviewsRef.current = next.reviews ?? {}; setReviews(reviewsRef.current);
       setProgress(next.progress); setPreferences(next.preferences); setNotice(undefined);
     },
   }), [vocabulary, store, preferenceStore]);
@@ -178,7 +189,7 @@ function AppContent({ content = contentService, store = localProgressStore, dict
           <option value="es">Español</option><option value="en">English</option>
         </select></label></div></header>
     {notice && <p className="storage-notice" role="status">{t(notice)}</p>}
-    <Suspense fallback={<LoadMessage />}>{isVocabulary ? <VocabularyRoute history={history} backup={backup} contextService={contextService} vocabulary={vocabulary} /> : library.status === 'loading' ? <LoadMessage />
+    <Suspense fallback={<LoadMessage />}>{isVocabulary ? <VocabularyRoute reviews={reviews} onReviews={updateReviews} history={history} backup={backup} contextService={contextService} vocabulary={vocabulary} /> : library.status === 'loading' ? <LoadMessage />
       : library.status === 'error' ? <LoadMessage error={library.message} onRetry={retryLoad} />
       : !storyId ? <StoryLibrary stories={library.data.stories} progress={progress} onOpen={(id) => { window.location.hash = `/story/${id}`; }} />
       : story.status === 'error' ? <LoadMessage error={story.message} onRetry={retryLoad} onBack={goLibrary} />

@@ -360,5 +360,20 @@
   "Mis clasificaciones": "My labels",
   "Explorar palabras vistas": "Browse words seen",
   "Buscar en el historial": "Search reading history",
-  "Mostrar más": "Show more"
+  "Mostrar más": "Show more",
+  "Cuaderno de repaso": "Review notebook",
+  "Otra vez": "Again",
+  "Con esfuerzo": "Hard",
+  "Bien": "Good",
+  "Fácil": "Easy",
+  "día": "day",
+  "días": "days",
+  "Quedan": "Remaining",
+  "Cómo se programa": "How scheduling works",
+  "Al día. Próximo repaso": "All caught up. Next review",
+  "Para repasar ahora": "Ready for review",
+  "Otra tanda": "Next set",
+  "Al leer, aquí aparecerán las palabras objetivo que aún no has marcado como conocidas.": "As you read, target words you haven’t marked as known will appear here.",
+  "Repasa hasta diez palabras por tanda. Si fallas, la palabra vuelve en diez minutos. Si la recuerdas, el intervalo crece según tu respuesta. Solo tú decides qué palabras son conocidas.": "Review up to ten words per set. Miss a word and it returns in ten minutes. Recall it and the interval grows with your rating. Only you decide which words are known.",
+  "No se ha podido guardar el repaso en este dispositivo.": "Could not save your review on this device."
 }

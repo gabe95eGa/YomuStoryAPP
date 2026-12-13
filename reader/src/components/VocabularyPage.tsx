@@ -1,3 +1,4 @@
+import type { ReviewProps } from './Review';
 import { useI18n } from '../lib/i18n';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { downloadJson, MAX_BACKUP_BYTES, parseBackupText, readBackupFile, type BackupService, type LearnerBackup } from '../lib/backup';
@@ -27,7 +28,7 @@ function Confirmation({ title, description, action, onConfirm, onCancel, busy }:
     <button type="button" className="text-button" disabled={busy} onClick={onCancel}>{t("Cancelar")}</button>
   </dialog>;
 }
-export function VocabularyPage({ history, backup, generationContext, usesExampleProfile }: {
+export function VocabularyPage({ reviews, onReviews, history, backup, generationContext, usesExampleProfile }: ReviewProps & {
   history?: ReadingHistory; backup: BackupService; generationContext: LearnerContextService; usesExampleProfile?: boolean;
 }) {
   const { t, language } = useI18n();
@@ -75,7 +76,7 @@ export function VocabularyPage({ history, backup, generationContext, usesExample
     <header className="vocabulary-intro"><p className="eyebrow">{t("Tu aprendizaje")}</p><h1>{t("Vocabulario")}</h1>
       <p>{t("Aprendiendo: ")}{learning}{t(' · Conocidas: ')}{learner.items.length - learning}</p></header>
     {learner.error && <p role="alert">{t(learner.error)}</p>}
-    <Review cards={cards} seen={history?.size ?? 0} />
+    <Review reviews={reviews} onReviews={onReviews} cards={cards} seen={history?.size ?? 0} />
     {history && history.size > 0 && <details className="encounters">
       <summary>{t('Explorar palabras vistas')} · {history.size}</summary>
       <HistoryList history={history} />

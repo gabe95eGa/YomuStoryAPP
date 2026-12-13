@@ -369,7 +369,7 @@ pnpm build
 The reader includes comprehension quizzes and Japanese narration using installed
 local voices. The reader uses the device's Japanese voices; no external speech
 service, API key or pre-generated audio files are required.
-SRS scheduling, automatic mastery assessment and accounts remain future features. Mixed kanji/kana readings use conservative kana
+Automatic mastery assessment and accounts remain future features. Mixed kanji/kana readings use conservative kana
 anchors; ambiguous readings keep a whole-word ruby. Mobile/tablet verification uses representative browser
 viewports; an actual iPad/Safari pass remains useful before tablet distribution.
 
@@ -839,3 +839,16 @@ furigana or the learner context. Vocabulary includes a searchable encounter list
 and automatic review of encountered targets with bilingual examples. Known words
 are excluded. The optional review export uses the same examples in Anki Basic TSV
 format and works without the dictionary. Manual scopes retain JMdict definitions.
+
+### Spaced review
+
+Vocabulary offers sets of up to ten target words. Due items precede new words.
+Reveal the answer, then rate recall. Again schedules ten minutes. Hard, Good and
+Easy start at one, two and four local calendar days, respectively. Subsequent
+intervals use the previous number of days multiplied by 1.2, 2.3 or 3.5,
+rounded up and capped at 365 days. Again resets the interval. This is a simple
+local heuristic. Ratings never change manual mastery, furigana or Anki exports.
+
+Schedules use normalized spelling and reading. Backups include optional
+`reviews` when nonempty. Merge keeps the latest rating per key. Replacing
+with an old backup clears scheduling. Older app versions may reject new files.

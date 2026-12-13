@@ -1,3 +1,4 @@
+import { validReviews, type Reviews } from './review';
 import { validSeen } from './progress';
 import type { ProgressMap, StoryProgress } from './types';
 import type { ReaderPreferences } from './preferences';
@@ -7,9 +8,9 @@ import { normalizeJapanese } from './dictionaryModel';
 
 export interface LearnerBackup {
   backup_version: '1.0'; app: 'YomuStory'; exported_at: string;
-  vocabulary: LearnerVocabularyItem[]; reading_progress: StoryProgress[]; preferences: ReaderPreferences;
+  reviews?: Reviews; vocabulary: LearnerVocabularyItem[]; reading_progress: StoryProgress[]; preferences: ReaderPreferences;
 }
-export interface ReaderState { progress: ProgressMap; preferences: ReaderPreferences }
+export interface ReaderState { reviews?: Reviews; progress: ProgressMap; preferences: ReaderPreferences }
 export const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
 const invalid = () => new Error('Copia de seguridad inválida o versión no compatible. No se ha cambiado ningún dato.');
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -19,7 +20,8 @@ export const timestamp = (value: unknown): value is string => typeof value === '
   && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(value)
   && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 19) === value.slice(0, 19);
 export function parseBackup(value: unknown): LearnerBackup {
-  if (!object(value) || !only(value, ['backup_version', 'app', 'exported_at', 'vocabulary', 'reading_progress', 'preferences'])
+  if (!object(value) || !only(value, ['backup_version', 'app', 'exported_at', 'vocabulary', 'reading_progress', 'preferences', 'reviews'])
+    || (value.reviews !== undefined && !validReviews(value.reviews))
     || value.backup_version !== '1.0' || value.app !== 'YomuStory' || !timestamp(value.exported_at)
     || !Array.isArray(value.vocabulary) || value.vocabulary.length > 100000 || !Array.isArray(value.reading_progress)
     || value.reading_progress.length > 100000 || !object(value.preferences)) throw invalid();
@@ -53,7 +55,12 @@ export function parseBackupText(raw: string): LearnerBackup {
 }
 export function mergeReaderState(current: ReaderState, backup: LearnerBackup, mode: ImportMode): ReaderState {
   const imported = Object.fromEntries(backup.reading_progress.map((entry) => [entry.story_id, entry]));
-  if (mode === 'replace') return { progress: imported, preferences: backup.preferences };
+  if (mode === 'replace') return { progress: imported, preferences: backup.preferences, reviews: backup.reviews ?? {} };
+  const reviews = { ...current.reviews };
+  for (const [key, schedule] of Object.entries(backup.reviews ?? {})) {
+    if (!reviews[key] || schedule.reviewed > reviews[key].reviewed) reviews[key] = schedule;
+  }
+  if (!validReviews(reviews)) throw invalid();
   const progress = Object.assign(Object.create(null), current.progress) as ProgressMap;
   for (const [id, next] of Object.entries(imported)) {
     const previous = progress[id];
@@ -65,7 +72,7 @@ export function mergeReaderState(current: ReaderState, backup: LearnerBackup, mo
       progress[id] = { ...progress[id], seen_sentences };
     }
   }
-  return { progress, preferences: Date.parse(backup.preferences.updatedAt) > Date.parse(current.preferences.updatedAt)
+  return { progress, reviews, preferences: Date.parse(backup.preferences.updatedAt) > Date.parse(current.preferences.updatedAt)
     ? backup.preferences : current.preferences };
 }
 export function createBackupService(vocabulary: VocabularyStateService, reader: {
@@ -80,7 +87,8 @@ export function createBackupService(vocabulary: VocabularyStateService, reader: 
       const state = reader.read();
       return parseBackup({ app: 'YomuStory', backup_version: '1.0', exported_at: now(),
         vocabulary: await vocabulary.getAll(), reading_progress: Object.values(state.progress).sort((a, b) => a.story_id.localeCompare(b.story_id)),
-        preferences: state.preferences });
+        preferences: state.preferences,
+        ...(state.reviews && Object.keys(state.reviews).length ? { reviews: state.reviews } : {}) });
     },
     async importBackup(value: unknown, mode: ImportMode): Promise<void> {
       const backup = parseBackup(value); // Every record validates before any write.
