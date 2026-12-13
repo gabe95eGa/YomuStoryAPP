@@ -1,3 +1,4 @@
+import { encounterKey, type ReadingHistory } from '../lib/history';
 import { useI18n } from '../lib/i18n';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Story, StoryProgress, Token } from '../lib/types';
@@ -12,7 +13,8 @@ import { ComprehensionQuiz } from './ComprehensionQuiz';
 import { createLocalNarrator } from '../lib/narration';
 import { NarrationPanel } from './NarrationPanel';
 
-export function ReaderPage({ story, progress, onBack, onPosition, onComplete, dictionary, preferences, onPreferences }: {
+export function ReaderPage({ history, onSeen, story, progress, onBack, onPosition, onComplete, dictionary, preferences, onPreferences }: {
+  history?: ReadingHistory; onSeen?: (storyId: string, ids: string[]) => void;
   story: Story; progress?: StoryProgress; onBack: () => void;
   onPosition: (id: string) => void; onComplete: () => void;
   dictionary?: DictionaryService;
@@ -20,6 +22,37 @@ export function ReaderPage({ story, progress, onBack, onPosition, onComplete, di
 }) {
   const { t, language } = useI18n();
   const allSentences = useMemo(() => story.content.paragraphs.flatMap((paragraph) => paragraph.sentences), [story]);
+  useEffect(() => {
+    if (!onSeen || typeof IntersectionObserver === 'undefined') return;
+    const timers = new Map<Element, number>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const node = entry.target;
+        clearTimeout(timers.get(node));
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.55) continue;
+        timers.set(node, window.setTimeout(() => {
+          if (document.visibilityState !== 'visible') return;
+          onSeen(story.id, [node.id.slice('sentence-'.length)]);
+          observer.unobserve(node);
+        }, 950));
+      }
+    }, { threshold: 0.55, rootMargin: '-80px 0px -90px' });
+    const observe = () => {
+      observer.disconnect();
+      timers.forEach((timer) => clearTimeout(timer));
+      if (!document.hidden) for (const sentence of allSentences) {
+        const node = document.getElementById('sentence-' + sentence.id);
+        if (node) observer.observe(node);
+      }
+    };
+    observe();
+    document.addEventListener('visibilitychange', observe);
+    return () => {
+      document.removeEventListener('visibilitychange', observe);
+      observer.disconnect();
+      timers.forEach((timer) => clearTimeout(timer));
+    };
+  }, [onSeen, story.id, allSentences]);
   const narrator = useMemo(() => createLocalNarrator(allSentences.map((sentence) => sentence.text)), [allSentences]);
   const narration = useSyncExternalStore(narrator.subscribe, narrator.getSnapshot);
   const narrating = narration.phase === 'playing' || narration.phase === 'paused';
@@ -110,19 +143,29 @@ export function ReaderPage({ story, progress, onBack, onPosition, onComplete, di
     </header>
     <NarrationPanel narrator={narrator} current={current} onSentence={(next) => {
       setSelected(null); setCurrent(next);
-      if (next !== current) onPosition(allSentences[next].id);
+      if (next === current) onSeen?.(story.id, [allSentences[next].id]);
+      else onPosition(allSentences[next].id);
       document.getElementById(`sentence-${allSentences[next].id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }} />
     <div className="reader-layout">
       <aside className="reading-aside"><p className="eyebrow">{t("A tu ritmo")}</p><p>{t("Lee primero.")}<br />{t("La ayuda está a un toque.")}</p>
-        <div className="target-key">{t("Fondo suave: objetivo del relato.")}<br />{t("Subrayado de puntos: aprendiendo.")}<br />{t("Subrayado continuo: conocida.")}</div></aside>
+        <div className="aside-art" aria-hidden="true"><span>読</span></div></aside>
       <article className={`reading-surface${largeText ? ' large-text' : ''}${appearance.continuous ? ' continuous-reading' : ''}`} aria-label={t("Texto de la historia")}>
-        <details className="reader-instructions"><summary>{t('Cómo usar el lector')}</summary><p className="reader-help" id="reader-help">{t("Puedes tocar cualquier palabra para consultarla y guardarla, tenga marcas o no. Las marcas de estado se repiten en todas sus coincidencias identificadas. Pulsa el espacio vacío de una frase para seleccionarla; con el teclado, enfócala y pulsa Intro o Espacio.")}</p></details>
+        <div className="word-key">
+          <span className="word-seen">{t('Vista en otro texto')}</span>
+          <span className="word-learning">{t('Aprendiendo')}</span>
+          <span className="word-known">{t('Conocida')}</span>
+          <span className="word-target">{t('Objetivo')}</span>
+        </div>
+        <details className="reader-instructions"><summary>{t('Cómo usar el lector')}</summary>
+          <p className="reader-help">{t('Las rayas indican que la palabra apareció en otra lectura. Los puntos indican que la marcaste para aprender y la línea continua que la conoces. El fondo de color señala un objetivo del relato.')}</p>
+          <p className="reader-help">{t('Guardamos en este dispositivo las frases que ves o seleccionas y los textos que completas. Ver una palabra nunca la marca como conocida.')}</p>
+          <p className="reader-help" id="reader-help">{t("Puedes tocar cualquier palabra para consultarla y guardarla, tenga marcas o no. Las marcas de estado se repiten en todas sus coincidencias identificadas. Pulsa el espacio vacío de una frase para seleccionarla; con el teclado, enfócala y pulsa Intro o Espacio.")}</p></details>
         {story.content.paragraphs.map((paragraph, paragraphIndex) => <div className="story-paragraph" key={paragraph.id}>
           <div className="paragraph-label">{String(paragraphIndex + 1).padStart(2, '0')}</div>
           {paragraph.sentences.map((sentence) => {
             const sentenceIndex = index++;
-            return <StorySentence key={sentence.id} sentence={sentence} number={sentenceIndex + 1} active={sentenceIndex === current}
+            return <StorySentence history={history} key={sentence.id} sentence={sentence} number={sentenceIndex + 1} active={sentenceIndex === current}
               translated={translations.has(sentence.id)} onTranslation={() => toggleTranslation(sentence.id)}
               furigana={furigana} selectedToken={selected ?? undefined} vocabularyStatuses={vocabularyStatuses} onSelect={() => selectSentence(sentenceIndex)}
               onToken={(token) => { selectSentence(sentenceIndex); narrator.pause(); setSelected(token); }} />;
@@ -149,6 +192,6 @@ export function ReaderPage({ story, progress, onBack, onPosition, onComplete, di
         <button type="button" onClick={narration.phase === 'playing' ? narrator.pause : narrator.resume}>{narration.phase === 'playing' ? t('Pausar audio') : t('Reanudar audio')}</button>
         <button type="button" onClick={narrator.stop}>{t('Detener audio')}</button></div>}
     </nav>
-    {selected && <VocabularySheet key={`${current}:${selected.start}:${selected.surface}`} quick token={selected} dictionary={dictionary} onClose={() => setSelected(null)} />}
+    {selected && <VocabularySheet encounter={history?.get(encounterKey(selected))} key={`${current}:${selected.start}:${selected.surface}`} quick token={selected} dictionary={dictionary} onClose={() => setSelected(null)} />}
   </main>;
 }

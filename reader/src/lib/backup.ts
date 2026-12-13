@@ -1,3 +1,4 @@
+import { validSeen } from './progress';
 import type { ProgressMap, StoryProgress } from './types';
 import type { ReaderPreferences } from './preferences';
 import { vocabularyId, type ImportMode, type LearnerVocabularyItem, type VocabularyStateService } from './vocabulary';
@@ -31,7 +32,7 @@ export function parseBackup(value: unknown): LearnerBackup {
       || !timestamp(item.createdAt) || !timestamp(item.updatedAt) || Date.parse(item.createdAt) > Date.parse(item.updatedAt)) throw invalid();
   }
   for (const progress of value.reading_progress) {
-    if (!object(progress) || !only(progress, ['story_id', 'last_opened', 'completed', 'last_sentence', 'updated_at'])
+    if (!object(progress) || !only(progress, ['story_id', 'last_opened', 'completed', 'last_sentence', 'updated_at', 'seen_sentences']) || !validSeen(progress.seen_sentences)
       || typeof progress.story_id !== 'string' || !/^[a-z0-9_]{1,128}$/.test(progress.story_id)
       || typeof progress.completed !== 'boolean' || !timestamp(progress.last_opened)
       || (progress.updated_at !== undefined && !timestamp(progress.updated_at))
@@ -57,6 +58,12 @@ export function mergeReaderState(current: ReaderState, backup: LearnerBackup, mo
   for (const [id, next] of Object.entries(imported)) {
     const previous = progress[id];
     if (!previous || Date.parse(next.updated_at ?? next.last_opened) > Date.parse(previous.updated_at ?? previous.last_opened)) progress[id] = next;
+    if (previous && (previous.seen_sentences || next.seen_sentences)) {
+      const ids = [previous, next].flatMap((entry) => entry.seen_sentences ?? (entry.last_sentence ? [entry.last_sentence] : []));
+      const seen_sentences = [...new Set(ids)];
+      if (!validSeen(seen_sentences)) throw invalid();
+      progress[id] = { ...progress[id], seen_sentences };
+    }
   }
   return { progress, preferences: Date.parse(backup.preferences.updatedAt) > Date.parse(current.preferences.updatedAt)
     ? backup.preferences : current.preferences };

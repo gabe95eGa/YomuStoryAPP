@@ -13,7 +13,7 @@
     "dev": "pnpm sync-assets && vite --config reader/vite.config.ts",
     "typecheck": "tsc --noEmit -p reader/tsconfig.json",
     "test": "vitest run --config reader/vite.config.ts",
-    "build": "pnpm sync-assets && pnpm typecheck && vite build --config reader/vite.config.ts",
+    "build": "pnpm sync-assets && pnpm typecheck && vite build --config reader/vite.config.ts && node scripts/offline.mjs",
     "preview": "vite preview --config reader/vite.config.ts"
   },
   "dependencies": {

@@ -26,6 +26,7 @@ async function syncContent() {
   }
   const ids = new Set();
   const copies = [];
+  const index = [];
   for (const item of manifest.stories) {
     if (!/^stories\/[a-z0-9_/-]+\.json$/.test(item.path) || item.path.split('/').includes('..')) {
       throw new Error(`Unsafe story path: ${item.path}`);
@@ -45,12 +46,21 @@ async function syncContent() {
         throw new Error(`Stale manifest metadata: ${item.id}.${key}. Rebuild the manifest.`);
       }
     }
+    index.push({
+      id: story.id, title: story.metadata.title, targets: story.targets.vocabulary,
+      sentences: story.content.paragraphs.flatMap((p) => p.sentences.map((s) => ({
+        id: s.id, text: s.text, translation_es: s.translation_es,
+        tokens: s.tokens.filter((t) => !t.ignore_lookup && !['particle', 'auxiliary', 'punctuation'].includes(t.type))
+          .map(({ surface, lemma, reading, type, target }) => ({ surface, lemma, reading, type, target })),
+      }))),
+    });
     copies.push({ relative: item.path, bytes });
   }
   // These fixed generated directories are confined to reader/public.
   await rm(staging, { recursive: true, force: true });
   await mkdir(staging, { recursive: true });
   await writeFile(path.join(staging, 'manifest.json'), manifestBytes);
+  await writeFile(path.join(staging, 'review.json'), JSON.stringify(index));
   for (const copy of copies) {
     const output = path.join(staging, copy.relative);
     await mkdir(path.dirname(output), { recursive: true });

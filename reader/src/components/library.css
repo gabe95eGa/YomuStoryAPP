@@ -1,0 +1,239 @@
+/* Paper and print colors shared by the navigation and the illustrated shelf. */
+.app-shell .app-header, main.library {
+  --ink: #18363e;
+  --green: #14595a;
+  --line: #d6dbd5;
+  --muted: #53676b;
+  --accent: #ad4227;
+  --serif: Georgia, 'Times New Roman', serif;
+  color: var(--ink);
+  padding-inline: clamp(16px, 4vw, 40px);
+}
+.app-shell .app-header { height: 76px; min-height: 0; border: none; }
+.app-header .brand { font: bold 26px var(--serif); gap: 9px; letter-spacing: -1px; }
+.app-header .brand svg { width: 38px; height: 36px; stroke: none; }
+.app-header .brand > span > span { color: var(--accent); font-weight: 700; }
+.app-header .header-navigation { gap: 28px; }
+.app-header .header-navigation nav { gap: 10px; }
+.app-header .header-navigation a, .library .library-shortcuts button, .library .filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  border-radius: 24px;
+  padding: 11px 16px;
+  line-height: 20px;
+}
+.app-header .header-navigation a[aria-current='page'] {
+  color: #144e50;
+  background: #dce9e2;
+  text-decoration: none;
+}
+.app-header .header-navigation a:hover { color: var(--accent); }
+.app-header .header-navigation svg, .library-shortcuts svg, .library-filters svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.app-header .language-control { position: relative; }
+.app-header .language-control::after {
+  content: '';
+  position: absolute;
+  right: 13px;
+  top: calc(50% - 5px);
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.app-header .language-control svg, .library-filters .library-search svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.app-header .language-control span, .library .library-search span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.app-header .language-control select {
+  appearance: none;
+  border-radius: 22px;
+  padding: 10px 28px 10px 34px;
+  max-width: none;
+  min-height: 42px;
+  font-size: 13px;
+}
+
+.library .library-intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #f4efe1;
+  padding: 0;
+  min-height: clamp(200px, 19vw, 253px);
+  margin: 8px 0 32px;
+}
+.library-landscape {
+  z-index: -1;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 58%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 63% center;
+  mask-image: linear-gradient(to right, transparent, black 24%);
+}
+.shelf-copy { width: 54%; padding: 28px 0 28px clamp(26px, 3.6vw, 48px); }
+.library .shelf-copy .eyebrow {
+  color: var(--accent);
+  letter-spacing: .15em;
+  font-size: 11px;
+  line-height: 1.6;
+  margin-bottom: 10px;
+}
+.library .shelf-copy h1 {
+  font: 500 clamp(34px, 4.1vw, 54px)/1.07 var(--serif);
+  letter-spacing: -.045em;
+  margin-bottom: 14px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.library section.shelf-copy h1 { font-size: clamp(28px, 3.3vw, 42px); }
+.library .shelf-copy .intro-description {
+  color: #3f5657;
+  font-size: 15px;
+  line-height: 1.6;
+  max-width: 43ch;
+  text-wrap: pretty;
+}
+.library .shelf-copy .primary-button { border-radius: 30px; margin-top: 18px; font-size: 14px; padding: 12px 20px; }
+.library .shelf-copy .primary-button:hover { background: var(--ink); }
+.library .library-heading { padding-bottom: 18px; }
+.library .library-heading h2 { font: 500 34px/1.1 var(--serif); margin-bottom: 5px; letter-spacing: -1px; }
+.library .library-heading p, .library .library-results p, .library .text-button { font-size: 13px; }
+.library .library-shortcuts button, .library .filter-toggle {
+  color: var(--ink);
+  font-size: 13px;
+  background: transparent;
+  border: 1px solid #bfcac5;
+}
+.library .library-shortcuts button[aria-pressed='true'], .library .filter-toggle[aria-expanded='true'] {
+  background: #dce9e2;
+  border-color: var(--green);
+}
+.library .library-shortcuts .surprise { background: var(--green); color: white; border-color: var(--green); }
+.library .library-shortcuts button:enabled:hover, .library .filter-toggle:hover { background: var(--ink); color: white; }
+.library .library-filters {
+  grid-template-columns: minmax(220px, 1.65fr) minmax(0, 4fr);
+  align-items: end;
+  padding: 0;
+  border: none;
+  background: none;
+}
+.library .filter-toggle { display: none; }
+.library .library-search { position: relative; grid-column: auto; }
+.filter-selects { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.library .library-filters label { font-size: 12px; gap: 6px; }
+.library .library-filters input, .library .library-filters select {
+  background: #fffef9;
+  border-radius: 10px;
+  font-size: 13px;
+  padding: 10px 8px;
+  height: 46px;
+}
+.library .library-search input { padding-left: 38px; }
+.library .library-results { min-height: 44px; }
+.library .story-card {
+  position: relative;
+  border: 1px solid #dde1d9;
+  border-radius: 16px;
+  background: #fffefb;
+  padding: 0 20px;
+  box-shadow: 0 3px 6px #17374505;
+}
+.library .story-card:hover, .library .story-card:focus-within { border-color: var(--green); box-shadow: 0 8px 20px #16464112; }
+.library .card-art {
+  display: block;
+  width: calc(100% + 40px);
+  margin: 0 -20px;
+  aspect-ratio: 36/11;
+  object-fit: cover;
+}
+.library .card-top { margin: 16px 0 8px; gap: 6px; }
+.library .story-category { color: var(--accent); text-transform: uppercase; letter-spacing: .09em; font-size: 11px; font-weight: 700; }
+.library .reading-status { font-size: 12px; }
+.library .story-completed .reading-status { color: var(--green); font-weight: 600; }
+.library .card-titles { min-height: 0; }
+.library .card-titles h3 {
+  font: 600 22px/1.55 'Yu Mincho', 'Hiragino Mincho ProN', 'MS Mincho', var(--japanese);
+  letter-spacing: .02em;
+  text-wrap: balance;
+  margin: 0 0 3px;
+}
+.library .card-titles p { margin-bottom: 0; font-size: 15px; color: #405a61; }
+.library .story-topics { font-size: 12px; margin: 8px 0 16px; }
+.library .card-meta { margin-bottom: 12px; gap: 10px; font-size: 13px; }
+.library .badge { background: #e4efe9; color: #185654; border-radius: 6px; font-size: 12px; font-weight: 600; }
+.library .difficulty i { width: 6px; height: 6px; }
+.library .difficulty i.filled { background: var(--green); }
+.library .card-open { font-size: 14px; font-weight: 600; padding: 12px 0; }
+.library .card-open::after { content: ''; position: absolute; inset: 0; }
+.library .card-open:hover { color: var(--accent); }
+
+@media (max-width: 1040px) {
+  .library .library-filters { grid-template-columns: minmax(0, 1fr) auto; }
+  .library .filter-toggle { display: inline-flex; border-radius: 10px; height: 46px; }
+  .library .filter-selects { grid-column: 1 / -1; }
+  .library .filter-selects[data-open='false'] { display: none; }
+  .library .library-search input { font-size: 16px; }
+  .library .shelf-copy .intro-description { font-size: 14px; }
+}
+@media (max-width: 760px) {
+  .app-header .header-navigation, .app-header .header-navigation nav { gap: 6px; }
+  .app-header .header-navigation a, .library .library-shortcuts button { font-size: 12px; padding: 11px 12px; }
+  .library .library-heading { flex-direction: column; align-items: stretch; gap: 14px; }
+  .library .library-heading > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .library .library-heading h2 { font-size: 28px; margin: 0; }
+  .library .filter-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .app-shell .app-header { height: auto; display: grid; grid-template-columns: 1fr auto; gap: 8px; padding-block: 10px; }
+  .app-header .header-navigation { display: contents; }
+  .app-header .language-control { grid-area: 1/2; justify-self: end; }
+  .app-header .brand { font-size: clamp(21px, 6.8vw, 26px); gap: 6px; }
+  .app-header .header-navigation nav { grid-area: 2/1/3/3; }
+  .app-header .header-navigation a { flex: 1; justify-content: center; font-size: 14px; }
+  .library .library-intro { margin: 0 0 22px; border-radius: 15px; min-height: 0; }
+  .shelf-copy { width: 100%; padding: 20px 18px clamp(93px, 28vw, 140px); }
+  .library-landscape { width: 100%; height: clamp(122px, 34vw, 178px); object-position: 60% center; mask-image: linear-gradient(transparent, black 32%); }
+  .library .shelf-copy .eyebrow { font-size: 10px; margin-bottom: 5px; }
+  .library .shelf-copy h1 { margin-bottom: 7px; }
+  .library .shelf-copy .intro-description { font-size: 13px; }
+  .library .shelf-copy .primary-button { margin-top: 10px; }
+  .library .library-shortcuts { gap: 6px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .library .library-shortcuts button { font-size: 12px; padding: 5px; line-height: 1.25; justify-content: center; overflow-wrap: anywhere; }
+  .library .library-heading p { font-size: 12px; }
+  .library .story-grid { grid-template-columns: 1fr; }
+  .library .library-filters { gap: 8px; }
+  .library .filter-toggle { padding-inline: 11px; }
+  .library .library-search input { text-overflow: ellipsis; }
+}
+@media (max-width: 425px) {
+  .library .library-heading h2 { font-size: 25px; }
+  .library .library-shortcuts .surprise svg { display: none; }
+}

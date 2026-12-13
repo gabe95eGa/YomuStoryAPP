@@ -35,7 +35,11 @@ describe('local narration controls', () => {
     await user.click(screen.getAllByRole('button', { name: /Ver palabra:/ })[0]);
     expect(within(navigation).getByRole('button', { name: 'Reanudar audio' })).toBeVisible();
     await user.click(within(navigation).getByRole('button', { name: 'Reanudar audio' }));
-    await act(async () => fixture.end());
+    await act(async () => {
+      fixture.end();
+      const next = fixture.utterances.at(-1)!;
+      next.onstart?.call(next, {} as SpeechSynthesisEvent);
+    });
     expect(screen.getByText('Frase 2 de 15')).toBeVisible(); expect(onPosition).toHaveBeenCalledWith('s2');
     await user.click(within(navigation).getByRole('button', { name: 'Pausar audio' }));
     await user.click(within(navigation).getByRole('button', { name: 'Reanudar audio' }));

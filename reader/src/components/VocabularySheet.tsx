@@ -1,3 +1,4 @@
+import type { Encounter } from '../lib/history';
 import { useI18n } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { dictionaryService, type DictionaryResult, type DictionaryService, type DictionaryStatus } from '../lib/dictionary';
@@ -8,8 +9,8 @@ import { identityForToken, identityForEntry } from '../lib/vocabulary';
 import { hiraganaReading } from './JapaneseText';
 import { preferredSenses } from '../lib/dictionaryModel';
 
-export function VocabularySheet({ token, onClose, dictionary = dictionaryService, quick = false }: {
-  token: Token; onClose: () => void; dictionary?: DictionaryService; quick?: boolean;
+export function VocabularySheet({ encounter, token, onClose, dictionary = dictionaryService, quick = false }: {
+  encounter?: Encounter; token: Token; onClose: () => void; dictionary?: DictionaryService; quick?: boolean;
 }) {
   const { t, language } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -66,6 +67,7 @@ export function VocabularySheet({ token, onClose, dictionary = dictionaryService
     return <aside className="quick-lookup" aria-label={t('Consulta rápida')}>
       <div className="quick-heading"><p className="eyebrow">{t('La palabra en esta lectura')}</p><button type="button" className="icon-button" onClick={closeQuick} aria-label={t('Cerrar consulta rápida')}>×</button></div>
       <div className="quick-word"><h2 lang="ja">{token.surface}</h2><span lang="ja">{hiraganaReading(token.reading)}</span>{token.target && <span className="badge">{t('Objetivo')}</span>}</div>
+      {encounter && <p className="encounter-source">{t('Vista en')} <span lang="ja">{encounter.story}</span>{encounter.sources.size > 1 && ' + ' + (encounter.sources.size - 1)}</p>}
       <div className="quick-definition" aria-live="polite">
         {state === 'loading' ? <><p>{status.phase === 'preparing' ? t('Preparando el diccionario japonés…') : t('Buscando en el diccionario…')}</p>{status.phase === 'preparing' && <progress aria-label={t('Preparación del diccionario')} max={100} value={status.progress ?? 0} />}</>
           : state === 'error' ? <><p>{t('Diccionario no disponible.')}</p><button type="button" className="text-button" onClick={() => setRetry((count) => count + 1)}>{t('Reintentar diccionario')}</button></>

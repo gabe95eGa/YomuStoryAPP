@@ -1,3 +1,4 @@
+import type { ReadingHistory } from '../lib/history';
 import { useI18n } from '../lib/i18n';
 import { useState } from 'react';
 import type { Sentence, Token } from '../lib/types';
@@ -5,8 +6,8 @@ import { JapaneseText } from './JapaneseText';
 import type { VocabularyStatus } from '../lib/vocabulary';
 import type { FuriganaMode } from '../lib/furigana';
 
-export function StorySentence({ sentence, number, active, furigana, onToken, onSelect, vocabularyStatuses, selectedToken, translated: controlledTranslation, onTranslation }: {
-  sentence: Sentence; number: number; active: boolean; furigana: FuriganaMode;
+export function StorySentence({ history, sentence, number, active, furigana, onToken, onSelect, vocabularyStatuses, selectedToken, translated: controlledTranslation, onTranslation }: {
+  history?: ReadingHistory; sentence: Sentence; number: number; active: boolean; furigana: FuriganaMode;
   onToken: (token: Token) => void; onSelect: () => void;
   vocabularyStatuses?: Map<string, VocabularyStatus>;
   selectedToken?: Token;
@@ -28,7 +29,7 @@ export function StorySentence({ sentence, number, active, furigana, onToken, onS
         event.preventDefault(); onSelect();
       }
     }}>
-    <JapaneseText sentence={sentence} furigana={furigana} onToken={onToken} selectedToken={selectedToken} vocabularyStatuses={vocabularyStatuses} />
+    <JapaneseText history={history} sentence={sentence} furigana={furigana} onToken={onToken} selectedToken={selectedToken} vocabularyStatuses={vocabularyStatuses} />
     <div className="sentence-tools">
       <button type="button" className="text-button" aria-expanded={translated}
         aria-controls={translationId} aria-label={t(`${translated ? 'Ocultar' : 'Mostrar'} traducción de la frase ${number}`)}

@@ -3,18 +3,22 @@ import { useI18n } from '../lib/i18n';
 import { dictionaryService } from '../lib/dictionary';
 import type { DictionaryService } from '../lib/dictionaryModel';
 import type { LearnerVocabularyItem } from '../lib/vocabulary';
-import { buildAnkiExport, downloadAnki, type AnkiExport as ExportData } from '../lib/anki';
+import type { Encounter } from '../lib/history';
+import { exportReview, buildAnkiExport, downloadAnki, type AnkiExport as ExportData } from '../lib/anki';
 
-export function AnkiExport({ items, unavailable, dictionary = dictionaryService }: { items: LearnerVocabularyItem[]; unavailable?: boolean; dictionary?: DictionaryService }) {
+export function AnkiExport({ cards, items, unavailable, dictionary = dictionaryService }: { cards?: Encounter[]; items: LearnerVocabularyItem[]; unavailable?: boolean; dictionary?: DictionaryService }) {
   const { t, language } = useI18n();
-  const [scope, setScope] = useState('learning');
+  const [choice, setScope] = useState<string>();
+  const scope = choice ?? (cards?.length ? 'review' : 'learning');
+  const auto = scope === 'review';
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ExportData>();
   const [error, setError] = useState(false);
   const request = useRef<AbortController | null>(null);
-  useEffect(() => { request.current?.abort(); setBusy(false); setResult(undefined); setError(false); }, [items, scope, language]);
+  useEffect(() => { request.current?.abort(); setBusy(false); setResult(undefined); setError(false); }, [items, cards, scope, language]);
   useEffect(() => () => request.current?.abort(), []);
   const selected = items.filter((item) => scope === 'all' || item.status === scope);
+  const count = auto ? cards?.length ?? 0 : selected.length;
   async function prepare() {
     request.current?.abort(); const controller = new AbortController(); request.current = controller;
     setBusy(true); setError(false); setResult(undefined);
@@ -22,12 +26,15 @@ export function AnkiExport({ items, unavailable, dictionary = dictionaryService 
     catch { if (!controller.signal.aborted) setError(true); }
     finally { if (!controller.signal.aborted) setBusy(false); }
   }
-  return <section className="backup-section anki-section" aria-labelledby="anki-title"><h2 id="anki-title">{t('Llévalo a Anki')}</h2>
-    <p>{t('Repasa tus palabras fuera del lector. Exporta tarjetas con palabra, lectura y significados del diccionario en el idioma seleccionado, cuando estén disponibles.')}</p>
+  return <section className="backup-section anki-section" aria-labelledby="anki-title"><h2 id="anki-title" tabIndex={-1}>{t('Llévalo a Anki')}</h2>
+    <p>{auto ? t('Incluye la palabra, la lectura, el significado y un ejemplo traducido de tu historial.') : t('Repasa tus palabras fuera del lector. Exporta tarjetas con palabra, lectura y significados del diccionario en el idioma seleccionado, cuando estén disponibles.')}</p>
     <label>{t('Palabras para Anki')}<select value={scope} disabled={busy} onChange={(event) => setScope(event.target.value)}>
+      {Boolean(cards?.length || auto) && <option value="review">{t('Repaso automático')}</option>}
       <option value="learning">{t('Aprendiendo')}</option><option value="known">{t('Conocidas')}</option><option value="all">{t('Todas')}</option></select></label>
-    <p>{selected.length} {selected.length === 1 ? t('palabra') : t('palabras')}</p>
-    <button type="button" disabled={busy || unavailable || selected.length === 0} onClick={() => void prepare()}>{t('Preparar tarjetas')}</button>
+    <p>{count} {count === 1 ? t('palabra') : t('palabras')}</p>
+    {auto ? <button type="button" className="primary-button" disabled={!count}
+      onClick={() => downloadAnki(exportReview(cards!, language).text)}>{t('Descargar para Anki')}</button>
+      : <button type="button" disabled={busy || unavailable || !count} onClick={() => void prepare()}>{t('Preparar tarjetas')}</button>}
     {busy && <div role="status"><p>{t('Preparando tarjetas con el diccionario…')}</p><button type="button" onClick={() => { request.current?.abort(); setBusy(false); }}>{t('Cancelar')}</button></div>}
     {error && <p role="alert">{t('No se pudieron preparar las tarjetas. Comprueba el diccionario e inténtalo de nuevo.')}</p>}
     {result && <div className="anki-preview" role="status"><p>{t('Tarjetas preparadas: ')}{result.count}<br />{t('Registros sin definición inequívoca: ')}{result.missing}<br />{t('Definiciones en otro idioma: ')}{result.fallback}</p>

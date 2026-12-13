@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-10-18",
+  "generated_at": "2026-12-13",
   "stories": [
     {
       "id": "cooking_001",
@@ -167,6 +167,20 @@
       "path": "stories/daily/daily_006.json"
     },
     {
+      "id": "daily_007",
+      "title": "鳥の絵を一週間かいてみた",
+      "title_es": "Una semana dibujando pájaros",
+      "level": "N4-N3",
+      "difficulty": 2,
+      "estimated_minutes": 6,
+      "topics": [
+        "ブログ",
+        "趣味",
+        "鳥"
+      ],
+      "path": "stories/daily/daily_007.json"
+    },
+    {
       "id": "japan_001",
       "title": "日本へ行く前に",
       "title_es": "Antes de ir a Japón",
@@ -248,6 +262,62 @@
         "日常生活"
       ],
       "path": "stories/japan/japan_006.json"
+    },
+    {
+      "id": "japan_007",
+      "title": "山に声を貸した娘",
+      "title_es": "La joven que le prestó su voz a la montaña",
+      "level": "N4-N3",
+      "difficulty": 2,
+      "estimated_minutes": 7,
+      "topics": [
+        "昔話",
+        "山",
+        "約束"
+      ],
+      "path": "stories/japan/japan_007.json"
+    },
+    {
+      "id": "random_001",
+      "title": "雪だるまの足あと",
+      "title_es": "Las huellas del muñeco de nieve",
+      "level": "N4-N3",
+      "difficulty": 2,
+      "estimated_minutes": 7,
+      "topics": [
+        "ミステリー",
+        "雪",
+        "兄弟"
+      ],
+      "path": "stories/random/random_001.json"
+    },
+    {
+      "id": "random_002",
+      "title": "月からの天気予報",
+      "title_es": "El pronóstico desde la Luna",
+      "level": "N4-N3",
+      "difficulty": 2,
+      "estimated_minutes": 6,
+      "topics": [
+        "宇宙",
+        "ロボット",
+        "科学小説"
+      ],
+      "path": "stories/random/random_002.json"
+    },
+    {
+      "id": "relationships_001",
+      "title": "花嫁はどっち？",
+      "title_es": "¿Cuál de las dos es la novia?",
+      "level": "N4-N3",
+      "difficulty": 2,
+      "estimated_minutes": 6,
+      "topics": [
+        "コメディ",
+        "結婚式",
+        "双子"
+      ],
+      "path": "stories/relationships/relationships_001.json"
     },
     {
       "id": "travel_001",

@@ -1,5 +1,6 @@
 import { useI18n, LanguageProvider, LANGUAGE_KEY, loadLanguage, type Language } from './lib/i18n';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useReadingHistory } from './lib/history';
 import { contentService, type ContentService } from './lib/content';
 import { localProgressStore, type ProgressStore } from './lib/progress';
 import type { Manifest, Story, StoryProgress } from './lib/types';
@@ -70,6 +71,7 @@ function AppContent({ content = contentService, store = localProgressStore, dict
   const learner = useVocabularyItems(vocabulary);
   const [library, setLibrary] = useState<LoadState<Manifest>>({ status: 'loading' });
   const [story, setStory] = useState<LoadState<Story>>({ status: 'loading' });
+  const history = useReadingHistory(progress, isVocabulary || Boolean(storyId), storyId);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     const reconnect = () => setRetry((count) => count + 1);
@@ -79,6 +81,10 @@ function AppContent({ content = contentService, store = localProgressStore, dict
 
   const updateProgress = useCallback((id: string, patch: Partial<StoryProgress>) => {
     const previous = Object.hasOwn(progressRef.current, id) ? progressRef.current[id] : undefined;
+    if (patch.last_sentence && !previous?.completed && !patch.completed) {
+      const seen = previous?.seen_sentences ?? (previous?.last_sentence ? [previous.last_sentence] : []);
+      patch = { ...patch, seen_sentences: [...new Set([...seen, patch.last_sentence])] };
+    }
     const next = { ...progressRef.current, [id]: {
       ...(previous ?? { last_opened: new Date().toISOString(), completed: false }), ...patch, story_id: id,
       updated_at: new Date(Math.max(Date.now(), previous ? Date.parse(previous.updated_at ?? previous.last_opened) + 1 : 0)).toISOString(),
@@ -88,6 +94,13 @@ function AppContent({ content = contentService, store = localProgressStore, dict
     const warning = store.save(next);
     if (warning) setNotice(warning);
   }, [store]);
+  const recordSeen = useCallback((id: string, ids: string[]) => {
+    const entry = progressRef.current[id];
+    if (!entry || entry.completed) return;
+    const previous = entry.seen_sentences ?? (entry.last_sentence ? [entry.last_sentence] : []);
+    const seen = new Set([...previous, ...ids]);
+    if (seen.size > previous.length) updateProgress(id, { seen_sentences: [...seen] });
+  }, [updateProgress]);
   const updatePreferences = useCallback((patch: Partial<ReaderPreferences>) => {
     const next = { ...preferencesRef.current, ...patch,
       updatedAt: new Date(Math.max(Date.now(), Date.parse(preferencesRef.current.updatedAt) + 1)).toISOString() };
@@ -149,21 +162,28 @@ function AppContent({ content = contentService, store = localProgressStore, dict
       event.preventDefault(); document.getElementById('main-content')?.focus();
     }}>{t("Saltar al contenido")}</a>
     <header className="app-header"><button type="button" className="brand" onClick={goLibrary} aria-label={t("YomuStory, biblioteca")}>
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6h8c2 0 3 1 3 3v18c0-2-1-3-3-3H5zM27 6h-8c-2 0-3 1-3 3v18c0-2 1-3 3-3h8z" /></svg>
-      <span>Yomu<span>Story</span></span></button><div className="header-navigation"><span className="header-note">{t("Tu japonés, a tu ritmo.")}</span>
-      <nav aria-label={t("Navegación principal")}><a href="#/" aria-current={!storyId && !isVocabulary ? 'page' : undefined}>{t("Biblioteca")}</a>
-        <a href="#/vocabulary" aria-current={isVocabulary ? 'page' : undefined}>{t("Vocabulario")}</a></nav>
+      <svg viewBox="0 0 40 36" aria-hidden="true">
+        <circle cx="20" cy="11" r="9" fill="#dc5934" />
+        <path fill="#14595a" d="M5 10Q15 11 19 18V31Q14 25 5 24ZM35 10Q25 11 21 18V31Q26 25 35 24Z" />
+        <path fill="#18363e" d="M1 14H3V26Q13 27 19 34Q10 30 1 30ZM39 14H37V26Q27 27 21 34Q30 30 39 30Z" />
+      </svg>
+      <span>Yomu<span>Story</span></span></button><div className="header-navigation">
+      <nav aria-label={t("Navegación principal")}><a href="#/" aria-current={!storyId && !isVocabulary ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8 4v16M12 4v16M16 5l4 14" /></svg>{t("Biblioteca")}</a>
+        <a href="#/vocabulary" aria-current={isVocabulary ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4z" /></svg>{t("Vocabulario")}</a></nav>
       <label className="language-control"><span>{language === 'en' ? 'Language' : 'Idioma'}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18" /></svg>
         <select value={interfaceLanguage} onChange={(event) => onLanguage?.(event.target.value as Language)}>
           <option value="es">Español</option><option value="en">English</option>
         </select></label></div></header>
     {notice && <p className="storage-notice" role="status">{t(notice)}</p>}
-    <Suspense fallback={<LoadMessage />}>{isVocabulary ? <VocabularyRoute backup={backup} contextService={contextService} vocabulary={vocabulary} /> : library.status === 'loading' ? <LoadMessage />
+    <Suspense fallback={<LoadMessage />}>{isVocabulary ? <VocabularyRoute history={history} backup={backup} contextService={contextService} vocabulary={vocabulary} /> : library.status === 'loading' ? <LoadMessage />
       : library.status === 'error' ? <LoadMessage error={library.message} onRetry={retryLoad} />
       : !storyId ? <StoryLibrary stories={library.data.stories} progress={progress} onOpen={(id) => { window.location.hash = `/story/${id}`; }} />
       : story.status === 'error' ? <LoadMessage error={story.message} onRetry={retryLoad} onBack={goLibrary} />
       : story.status !== 'ready' || story.data.id !== storyId ? <LoadMessage />
-      : <ReaderPage key={story.data.id} story={story.data} progress={progress[storyId]} onBack={goLibrary} dictionary={dictionary}
+      : <ReaderPage history={history} onSeen={recordSeen} key={story.data.id} story={story.data} progress={progress[storyId]} onBack={goLibrary} dictionary={dictionary}
           preferences={preferences} onPreferences={updatePreferences}
           onPosition={(id) => updateProgress(storyId, { last_sentence: id })}
           onComplete={() => updateProgress(storyId, { completed: true, last_sentence: story.data.content.paragraphs.at(-1)!.sentences.at(-1)!.id })} />}</Suspense>

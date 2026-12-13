@@ -1,6 +1,7 @@
 import { normalizeJapanese, preferredSenses, type DictionaryService } from './dictionaryModel';
 import type { LearnerVocabularyItem } from './vocabulary';
-import type { Language } from './i18n';
+import { translate, type Language } from './i18n';
+import type { Encounter } from './history';
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
 const field = (value: string) => `"${value.replace(/"/g, '""')}"`;
@@ -36,6 +37,19 @@ export async function buildAnkiExport(items: LearnerVocabularyItem[], dictionary
     `<b>${label}</b><br>${[...note.meanings].join('<br>') || unresolved}<br><small>JMdict: James William Breen / EDRDG; JSON: scriptin/jmdict-simplified. ES: HISPADIC / Francisco Barberan (RUI). Selected glosses formatted by YomuStory. <a href="https://www.edrdg.org/edrdg/licence.html">EDRDG</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small>`,
     ['yomustory', ...[...note.statuses].sort()].join(' ')].map(field).join('\t'));
   return { text: ['#separator:Tab', '#html:true', '#tags column:3', '#columns:Front\tBack\tTags', ...rows, ''].join('\n'), count: notes.size, missing, fallback };
+}
+// Editorial cards work even before the full dictionary is installed.
+export function exportReview(cards: Encounter[], language: Language): AnkiExport {
+  const rows = cards.map((card) => [
+    escapeHtml(card.lemma) + '【' + escapeHtml(card.reading) + '】',
+    [card.meaning && '<b>' + escapeHtml(translate(card.meaning, language)) + '</b>',
+      '<span lang="ja">' + escapeHtml(card.sentence) + '</span>',
+      card.translation && escapeHtml(translate(card.translation, language)),
+      '<small>YomuStory · ' + escapeHtml(card.story) + '</small>'].filter(Boolean).join('<br>'),
+    'yomustory yomustory::review',
+  ].map(field).join('\t'));
+  return { text: ['#separator:Tab', '#html:true', '#tags column:3', '#columns:Front\tBack\tTags', ...rows, ''].join('\n'),
+    count: cards.length, missing: cards.filter((card) => !card.meaning).length, fallback: 0 };
 }
 export function downloadAnki(text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));

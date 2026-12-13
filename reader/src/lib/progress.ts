@@ -8,10 +8,17 @@ export interface ProgressStore {
 type StorageAccess = () => Pick<Storage, 'getItem' | 'setItem'>;
 const emptyProgress = (): ProgressMap => Object.create(null) as ProgressMap;
 
+export function validSeen(value: unknown): boolean {
+  return value === undefined || (Array.isArray(value) && value.length <= 10000
+    && value.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 512)
+    && new Set(value).size === value.length);
+}
+
 function isEntry(value: unknown, id: string): value is StoryProgress {
   if (typeof value !== 'object' || value === null) return false;
   const entry = value as Record<string, unknown>;
   return entry.story_id === id && /^[a-z0-9_]+$/.test(id) && typeof entry.completed === 'boolean'
+    && validSeen(entry.seen_sentences)
     && typeof entry.last_opened === 'string' && Number.isFinite(Date.parse(entry.last_opened))
     && (entry.last_sentence === undefined || typeof entry.last_sentence === 'string')
     && (entry.updated_at === undefined || typeof entry.updated_at === 'string' && Number.isFinite(Date.parse(entry.updated_at)));

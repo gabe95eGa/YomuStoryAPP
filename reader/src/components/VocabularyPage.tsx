@@ -5,6 +5,8 @@ import { normalizeJapanese } from '../lib/dictionaryModel';
 import type { ImportMode } from '../lib/vocabulary';
 import { LearnerContext, VocabularyControls } from './LearnerState';
 import type { LearnerContextService } from '../lib/learnerContext';
+import { automaticCards, type ReadingHistory } from '../lib/history';
+import { Review } from './Review';
 import { AnkiExport } from './AnkiExport';
 
 function Confirmation({ title, description, action, onConfirm, onCancel, busy }: {
@@ -25,12 +27,13 @@ function Confirmation({ title, description, action, onConfirm, onCancel, busy }:
     <button type="button" className="text-button" disabled={busy} onClick={onCancel}>{t("Cancelar")}</button>
   </dialog>;
 }
-export function VocabularyPage({ backup, generationContext, usesExampleProfile }: {
-  backup: BackupService; generationContext: LearnerContextService; usesExampleProfile?: boolean;
+export function VocabularyPage({ history, backup, generationContext, usesExampleProfile }: {
+  history?: ReadingHistory; backup: BackupService; generationContext: LearnerContextService; usesExampleProfile?: boolean;
 }) {
   const { t, language } = useI18n();
   const learner = useContext(LearnerContext)!;
   useEffect(() => { window.scrollTo({ top: 0 }); }, []);
+  const cards = useMemo(() => automaticCards(history ?? new Map(), learner.items), [history, learner.items]);
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
@@ -72,6 +75,12 @@ export function VocabularyPage({ backup, generationContext, usesExampleProfile }
     <header className="vocabulary-intro"><p className="eyebrow">{t("Tu aprendizaje")}</p><h1>{t("Vocabulario")}</h1>
       <p>{t("Aprendiendo: ")}{learning}{t(' · Conocidas: ')}{learner.items.length - learning}</p></header>
     {learner.error && <p role="alert">{t(learner.error)}</p>}
+    <Review cards={cards} seen={history?.size ?? 0} />
+    {history && history.size > 0 && <details className="encounters">
+      <summary>{t('Explorar palabras vistas')} · {history.size}</summary>
+      <HistoryList history={history} />
+    </details>}
+    {learner.items.length > 0 && <><h2>{t('Mis clasificaciones')}</h2>
     <div className="vocabulary-filters">
       <label>{t("Estado")}<select value={filter} onChange={(event) => { setFilter(event.target.value); setPage(0); }}>
         <option value="all">{t("Todas")}</option><option value="learning">{t("Aprendiendo")}</option><option value="known">{t("Conocidas")}</option></select></label>
@@ -84,12 +93,13 @@ export function VocabularyPage({ backup, generationContext, usesExampleProfile }
         {!item.dictionaryEntryId && <small>{t(" · Identidad de la lectura")}</small>}</div>
       <VocabularyControls identity={item} />
     </article>)}</div>
-    {!filtered.length && <p className="empty-state">{learner.items.length ? t('No hay palabras para este filtro.') : t('Marca palabras desde una lectura para empezar tu vocabulario.')}</p>}
+    {!filtered.length && <p className="empty-state">{t('No hay palabras para este filtro.')}</p>}
     {totalPages > 1 && <nav className="vocabulary-pagination" aria-label={t("Páginas de vocabulario")}>
       <button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>{t("Anterior")}</button>
       <button type="button" disabled={currentPage + 1 === totalPages} onClick={() => setPage(currentPage + 1)}>{t("Siguiente")}</button>
     </nav>}
-    <AnkiExport items={learner.items} unavailable={Boolean(learner.error)} />
+    </>}
+    <AnkiExport cards={cards} items={learner.items} unavailable={Boolean(learner.error)} />
     <section className="backup-section" aria-labelledby="backup-title"><h2 id="backup-title">{t("Copias de seguridad")}</h2>
       <p>{t("Guarda tu vocabulario, progreso y preferencias en un archivo. Tus datos se quedan en este navegador hasta que tú exportes una copia.")}</p>
       <div className="backup-actions">
@@ -125,4 +135,26 @@ export function VocabularyPage({ backup, generationContext, usesExampleProfile }
     </section>
     {busy && <p role="status">{t("Preparando tus datos…")}</p>}{message && <p role="status">{t(message)}</p>}{error && <p role="alert">{t(error)}</p>}
   </main>;
+}
+
+function HistoryList({ history }: { history: ReadingHistory }) {
+  const { t } = useI18n();
+  const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(25);
+  const query = normalizeJapanese(search);
+  const words = [...history].filter(([, word]) => normalizeJapanese(word.lemma).includes(query)
+    || normalizeJapanese(word.surface).includes(query) || word.reading.includes(query))
+    .sort(([, a], [, b]) => b.sources.size - a.sources.size);
+  return <div>
+    <input type="search" aria-label={t('Buscar en el historial')} placeholder={t('Palabra o lectura')}
+      value={search} onChange={(event) => { setSearch(event.target.value); setLimit(25); }} />
+    {words.slice(0, limit).map(([key, word]) => <details key={key}>
+      <summary><strong lang="ja">{word.surface}</strong> <span lang="ja">{word.surfaceReading}</span>
+        <small>{word.sources.size} {word.sources.size === 1 ? t('lectura') : t('lecturas')}</small></summary>
+      <p lang="ja">{word.sentence}</p><p>{t(word.translation ?? '')}</p>
+      <p lang="ja">{[...word.sources.values()].join(' · ')}</p>
+    </details>)}
+    {!words.length && <p>{t('No hay palabras para este filtro.')}</p>}
+    {limit < words.length && <button className="text-button" type="button" onClick={() => setLimit(limit + 25)}>{t('Mostrar más')}</button>}
+  </div>;
 }

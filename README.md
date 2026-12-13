@@ -157,7 +157,7 @@ managed by the reader's learner-state service described below.
   supplies generation configuration and examples, not a competing live state store.
 - **Reader:** consumes `manifest.json` and story JSON. Reader V1 supplies the UI,
   token annotations, local dictionary lookup, and browser-local reading progress.
-  Audio, persistent offline content caching, and cloud sync remain future work.
+  Production builds cache readings locally and use installed Japanese voices.
 - **Generator:** any LLM, Codex, a human, or a future local Ollama workflow.
   Generated output is parsed and validated before publication. No runtime AI is
   required by a future reader.
@@ -369,8 +369,7 @@ pnpm build
 The reader includes comprehension quizzes and Japanese narration using installed
 local voices. The reader uses the device's Japanese voices; no external speech
 service, API key or pre-generated audio files are required.
-SRS scheduling, automatic mastery assessment, accounts and service-worker offline
-caching remain future features. Mixed kanji/kana readings use conservative kana
+SRS scheduling, automatic mastery assessment and accounts remain future features. Mixed kanji/kana readings use conservative kana
 anchors; ambiguous readings keep a whole-word ruby. Mobile/tablet verification uses representative browser
 viewports; an actual iPad/Safari pass remains useful before tablet distribution.
 
@@ -485,8 +484,7 @@ providers remain separate future features.
 
 After preparation/import, definitions work without Internet access. An already
 loaded reading session can look up new words with its local server stopped. The
-app shell and stories still require serving/loading: there is no service worker
-or complete offline app installation yet. No Jisho request, scraping, public
+production service worker caches the reader, stories and review index. No Jisho request, scraping, public
 dictionary API, paid service or runtime AI is involved.
 
 Dictionary storage and reading progress remain separate. Both are local to the
@@ -645,7 +643,7 @@ The frontend never rewrites profile files or runs an LLM. No competing live
 vocabulary source is created.
 
 State management, filtering and backup export/import work offline in an already
-loaded application. Full offline app-shell installation is still deferred. There
+loaded application. There
 are no cloud uploads, synchronization, analytics or telemetry. Export occurs only
 through an explicit click; import only uses a user-selected file. A future native
 SQLite or cloud adapter can implement the portable service and backup model.
@@ -769,8 +767,7 @@ future work.
 
 Everything here works locally in an already loaded application, including cached
 vocabulary matching, preference changes and export with the local server stopped.
-Persistent offline shell/content installation remains deferred. Actual iPad Safari
-has not been tested; Edge browser QA checks phone and tablet layouts.
+WebKit layout tests cannot verify audio on physical iPads.
 
 Verification: **75 backend tests, 87 frontend tests, typecheck and production build**.
 The complete 15-point report is
@@ -802,7 +799,7 @@ See [Reinforcement Batch V2](docs/REINFORCEMENT_BATCH_V2_REPORT.md) and [vocabul
 ### Spanish and English
 
 Use **Idioma / Language** in the header to select Español or English. The choice
-persists in this browser. All 30 published stories have English sentence translations,
+persists in this browser. All published stories have English sentence translations,
 titles, grammar explanations, target glosses and comprehension text in
 `reader/src/locales/content.en.json`. Interface strings live in `reader/src/locales/en.json`.
 One React reader, Japanese corpus, tokenizer, dictionary and learner database serve
@@ -820,3 +817,25 @@ If localhost shows a fetch/connection error, keep `pnpm dev` running in the repo
 and use the URL it prints (normally `http://127.0.0.1:5173/`), then reload or retry.
 Localhost requires the local server to stay running. For access without that server,
 use [the published reader](https://gabe95ega.github.io/YomuStoryAPP/).
+
+## Reading history and standalone review
+
+Open the published library online once and wait for the offline indicator at the
+bottom. Production builds cache the app and all stories under this site’s scope.
+Close all tabs and reopen to activate a downloaded update. The dictionary installs
+separately on first lookup. Browser storage can be cleared or evicted, so export
+a backup before moving devices. Device voice and rate stay on the device.
+
+The reader records sentence IDs after about a second in view, on selection and
+during confirmed narration. Completing a story counts the whole text. Older
+partial progress contributes the last saved sentence. Backups accept the optional
+`seen_sentences` field and merge its IDs. Older builds may reject these newer backups.
+The history index is generated from public stories alone. Learner data stays local.
+
+Dashes indicate a match in another story, dots mean learning, a solid line means
+known, and a tinted background identifies target words. Matching is approximate
+for inflections and homographs. Only explicit classifications affect adaptive
+furigana or the learner context. Vocabulary includes a searchable encounter list
+and automatic review of encountered targets with bilingual examples. Known words
+are excluded. The optional review export uses the same examples in Anki Basic TSV
+format and works without the dictionary. Manual scopes retain JMdict definitions.

@@ -39,6 +39,7 @@ export interface StoryProgress {
   last_opened: string;
   completed: boolean;
   last_sentence?: string;
+  seen_sentences?: string[];
   updated_at?: string;
 }
 export type ProgressMap = Record<string, StoryProgress>;

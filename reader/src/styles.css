@@ -448,3 +448,67 @@ progress::-webkit-progress-value { background: var(--green); }
   .furigana-control select { padding: 9px 6px; max-width: 84px; }
   .size-button { padding: 9px; }.reader-settings > summary { padding: 10px 7px; }
 }
+
+/* Reader and review share the illustrated library's ink and paper palette. */
+.reader-page, .vocabulary-page { --ink: #18363e; --green: #14595a; --muted: #53696d; color: var(--ink); }
+.reader-page { --reader-active: #edf3ef; --reader-tint: #fae6c5; --accent: #af4327; --seen: #457493; }
+.reader-page[data-paper='night'] { --accent: #ffa583; --seen: #94caed; --reader-tint: #534333; }
+.reader-header { padding-block: 18px 26px; margin-bottom: 18px; border-bottom: none; }
+.reader-header h1 { font-family: 'Yu Mincho','Hiragino Mincho ProN',serif; font-weight: 600; }
+.reader-header .eyebrow { color: var(--accent); margin-bottom: 10px; }
+.reader-subtitle { font-size: 16px; margin-bottom: 16px; }
+.reader-meta { font-size: 12px; }
+.reader-layout { padding-top: 8px; }
+.reading-aside { top: 118px; }
+.aside-art { border: 2px solid var(--accent); color: var(--accent); display: inline-grid; place-items: center; width: 39px; height: 39px; transform: rotate(-6deg); border-radius: 6px; font: 22px serif; }
+.word-key { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; font-size: 13px; line-height: 2; }
+.word-key .word-target { padding: 0 8px; border-radius: 5px; }
+.word-seen { text-decoration: underline dashed var(--seen); text-underline-offset: 6px; text-decoration-thickness: 1.5px; }
+.word-known { text-decoration-color: var(--green); }
+.word-learning { text-decoration-color: var(--accent); text-decoration-thickness: 3px; }
+.word-key > span { text-underline-offset: 4px; }
+.reader-page .reader-instructions { font-size: 13px; margin: 7px 0 14px; }
+.reader-help { font-size: 14px; }
+.encounter-source { color: var(--seen); font-size: 13px; }
+.reader-page .position-bar { border-radius: 18px; box-shadow: 0 6px 26px #18363e18; }
+.reader-page .sentence-active { border-left-color: var(--accent); }
+.reader-page .translation, .reader-page .badge { background: var(--reader-active); }
+.vocabulary-intro h1, .review h2 { font-family: Georgia, serif; font-weight: 500; }
+.review { position: relative; display: flex; align-items: center; gap: 28px; justify-content: space-between; background: #163f46; color: #fffaf0; border-radius: 20px; padding: clamp(22px,4vw,46px); margin-bottom: 32px; }
+.review-copy { max-width: 52ch; }
+.review .eyebrow { color: #f6c09e; }
+.review h2 { font-size: clamp(26px,3vw,35px); margin: 14px 0; }
+.review p { font-size: 15px; line-height: 1.6; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.review button { min-height: 44px; border: 0; border-radius: 26px; color: var(--ink); background: #ffdfb8; padding: 10px 17px; font-weight: 600; font-size: 14px; }
+.review a, .review .review-link { color: inherit; background: none; text-underline-offset: 5px; text-decoration: underline; }
+.review button:focus-visible { outline-color: #e88155; }
+.review-stack { margin-right: 9%; transform: rotate(-7deg); }
+.review-stack span { display: block; min-width: 155px; text-align: center; background: #fffaf0; color: var(--ink); padding: 28px; border-radius: 12px; font-size: 30px; box-shadow: 8px 9px #e8986f, 16px 18px #79aba3; }
+.review-card { background: #fffaf0; color: var(--ink); border-radius: 14px; padding: 24px; width: min(100%,480px); }
+.review-card h3 { margin: 14px 0; font-size: 30px; font-weight: 500; }
+.review-card p[lang='ja'] { font-size: 18px; }
+.review-answer { padding-top: 14px; border-top: 1px solid var(--line); }
+.review-answer p { margin-top: 8px; }
+.review-card button { background: var(--green); color: white; }
+.vocabulary-page .anki-section { background: #e1eeea; }
+.anki-section select { max-width: 100%; }
+#anki-title { scroll-margin-top: 50px; }
+@media(max-width: 760px) {
+  .review { display: block; }
+  .review-card { margin-top: 20px; }
+  .review-stack { display: none; }
+  .reader-header { padding-block: 12px; }
+  .word-key { font-size: 12px; gap: 6px 14px; }
+  .reader-page .reader-toolbar { padding-block: 10px; }
+}
+
+.encounters { padding: 16px 22px; margin: 0 0 28px; border: 1px solid var(--line); background: #fffefa; border-radius: 16px; }
+.encounters summary { cursor: pointer; padding: 12px 0; line-height: 1.7; }
+.encounters input { padding: 12px; max-width: 100%; border-radius: 8px; border: 1px solid var(--line); margin: 8px 0 16px; }
+.encounters details { border-top: 1px solid var(--line); }
+.encounters strong { font-size: 18px; font-weight: 500; margin-right: 8px; }
+.encounters span, .encounters small { color: var(--muted); font-size: 13px; }
+.encounters small { float: right; padding: 5px 0; }
+.encounters p { line-height: 1.65; }
+.offline-ready { margin-top: 32px; text-align: center; color: var(--green); font-size: 13px; }
